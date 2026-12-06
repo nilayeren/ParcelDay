@@ -6,7 +6,8 @@
 <title>Parcel Day Tally</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-  /* Layout: one narrow column. Two counter cards (home, pick-up point), then a dark totals panel with the day's earnings. */
+  /* Layout: one narrow column. Banner when another day is open, two counter cards (home, pick-up point),
+     a dark totals panel, a month calendar to pick any day from November 2026 to December 2027, then a list of all days. */
   :root {
     --bg: #eef1f4;
     --surface: #ffffff;
@@ -15,6 +16,7 @@
     --line: #d5dce3;
     --home: #1d5fc4;
     --pickup: #0e7567;
+    --on-accent: #ffffff;
     --panel: #15202b;
     --panel-fg: #f2f5f8;
     --panel-muted: #9fb0c0;
@@ -25,13 +27,13 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #0f161d; --surface: #18222c; --fg: #e8edf2; --muted: #9aabba; --line: #2b3946;
-      --home: #6fa3f0; --pickup: #4fc2b0; --panel: #0a0f14; --panel-fg: #f2f5f8; --panel-muted: #8fa1b2; --money: #ffd23f;
+      --home: #6fa3f0; --pickup: #4fc2b0; --on-accent: #08121a; --panel: #0a0f14; --panel-fg: #f2f5f8; --panel-muted: #8fa1b2; --money: #ffd23f;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #0f161d; --surface: #18222c; --fg: #e8edf2; --muted: #9aabba; --line: #2b3946;
-    --home: #6fa3f0; --pickup: #4fc2b0; --panel: #0a0f14; --panel-fg: #f2f5f8; --panel-muted: #8fa1b2; --money: #ffd23f;
+    --home: #6fa3f0; --pickup: #4fc2b0; --on-accent: #08121a; --panel: #0a0f14; --panel-fg: #f2f5f8; --panel-muted: #8fa1b2; --money: #ffd23f;
     color-scheme: dark;
   }
 
@@ -50,6 +52,10 @@
   h1 { font-family: var(--font-head); font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
   .date { color: var(--muted); font-size: 0.95rem; }
 
+  .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--home); border-radius: 10px; padding: 10px 14px; }
+  .banner span { font-weight: 600; }
+  .banner button { height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 500 0.95rem var(--font-body); cursor: pointer; }
+
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; }
   .card h2 { font-family: var(--font-head); font-size: 1.1rem; margin: 0; display: flex; align-items: center; gap: 8px; }
   .dot { width: 12px; height: 12px; border-radius: 3px; flex: none; }
@@ -62,8 +68,8 @@
     border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); cursor: pointer;
   }
   .stepper button:active { transform: translateY(1px); }
-  .home .stepper button.plus { background: var(--home); border-color: var(--home); color: #fff; }
-  .pickup .stepper button.plus { background: var(--pickup); border-color: var(--pickup); color: #fff; }
+  .home .stepper button.plus { background: var(--home); border-color: var(--home); color: var(--on-accent); }
+  .pickup .stepper button.plus { background: var(--pickup); border-color: var(--pickup); color: var(--on-accent); }
   .stepper input {
     min-width: 0; height: 64px; text-align: center; font: 700 2.2rem var(--font-head);
     border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg);
@@ -89,12 +95,33 @@
   .earned small { display: block; color: var(--panel-muted); font-size: 0.9rem; }
   .earned .amount { font: 700 clamp(2.4rem, 12vw, 3.4rem) var(--font-head); color: var(--money); font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
 
+  .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cal-head h2 { flex: 1; justify-content: center; }
+  .cal-head .nav { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: 500 1.4rem var(--font-head); line-height: 1; cursor: pointer; }
+  .cal-head .nav:disabled { opacity: 0.35; cursor: default; }
+  .cal-total { margin: -6px 0 0; text-align: center; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal .dow { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 2px 0; }
+  .cal button {
+    min-width: 0; min-height: 52px; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg);
+    font: 600 0.95rem var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer;
+  }
+  .cal button .amt { font-size: 0.68rem; font-weight: 500; color: var(--muted); }
+  .cal button.has { background: var(--bg); }
+  .cal button.has .amt { color: var(--pickup); font-weight: 600; }
+  .cal button.today { border-color: var(--fg); }
+  .cal button.sel { background: var(--home); border-color: var(--home); color: var(--on-accent); }
+  .cal button.sel .amt { color: var(--on-accent); }
+  .cal button:disabled { opacity: 0.35; cursor: default; }
+  .hint { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
   .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .summary div { background: var(--bg); border-radius: 8px; padding: 10px 12px; min-width: 0; }
   .summary small { display: block; color: var(--muted); font-size: 0.85rem; }
   .summary strong { font: 700 1.2rem var(--font-head); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .days { list-style: none; margin: 0; padding: 0; display: grid; }
-  .day { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
+  .day { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; cursor: pointer; }
   .day:first-child { border-top: 0; }
   .day .when { font-weight: 600; }
   .day.today .when::after { content: " · today"; color: var(--home); font-weight: 500; }
@@ -113,6 +140,11 @@
     <h1>Parcel Day Tally</h1>
     <span class="date" id="date"></span>
   </header>
+
+  <div class="banner" id="banner" hidden>
+    <span id="banner-text"></span>
+    <button type="button" id="back-today">Back to today</button>
+  </div>
 
   <section class="card home" aria-labelledby="h-home">
     <h2 id="h-home"><span class="dot"></span>Delivered to homes</h2>
@@ -141,11 +173,24 @@
   </section>
 
   <section class="totals" aria-live="polite">
-    <div class="parcels"><span>Total parcels today</span><span class="n" id="total-parcels">0</span></div>
+    <div class="parcels"><span id="parcels-label">Total parcels today</span><span class="n" id="total-parcels">0</span></div>
     <div class="row"><span>Homes: <strong id="home-n">0</strong> parcels</span><strong id="home-money">€ 0,00</strong></div>
     <div class="row"><span>Pick-up points: <strong id="pickup-n">0</strong> parcels</span><strong id="pickup-money">€ 0,00</strong></div>
     <hr>
-    <div class="earned"><small>Earned today</small><div class="amount" id="total-money">€ 0,00</div></div>
+    <div class="earned"><small id="earned-label">Earned today</small><div class="amount" id="total-money">€ 0,00</div></div>
+  </section>
+
+  <button type="button" class="reset" id="reset">Clear this day's counts</button>
+
+  <section class="card" aria-labelledby="cal-title">
+    <div class="cal-head">
+      <button type="button" class="nav" id="cal-prev" aria-label="Previous month">‹</button>
+      <h2 id="cal-title"></h2>
+      <button type="button" class="nav" id="cal-next" aria-label="Next month">›</button>
+    </div>
+    <p class="cal-total" id="cal-total"></p>
+    <div class="cal" id="cal"></div>
+    <p class="hint">Tap a day to add or change its parcels. Days from 1 November 2026 to 31 December 2027 are available.</p>
   </section>
 
   <section class="card" aria-labelledby="h-days">
@@ -157,118 +202,43 @@
     <ul class="days" id="days"></ul>
     <p class="empty" id="days-empty" hidden>Days appear here once you add parcels.</p>
   </section>
-
-  <button type="button" class="reset" id="reset">Clear today's counts</button>
 </div>
 
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var fmt = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
-  var today = new Date();
+  var LONG = { weekday: "long", day: "numeric", month: "long" };
+  var SHORT = { weekday: "short", day: "numeric", month: "short" };
+
   function keyOf(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  var dayKey = keyOf(today);
-  $("date").textContent = today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  function dateOf(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+
+  var todayKey = keyOf(new Date());
+  var MIN_KEY = "2026-11-01" > todayKey ? todayKey : "2026-11-01";
+  var MAX_KEY = "2027-12-31" < todayKey ? todayKey : "2027-12-31";
 
   function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-
   function toCount(v) { var n = parseInt(String(v).replace(/\D/g, ""), 10); return isNaN(n) ? 0 : Math.min(n, 9999); }
   function toCents(v) { var n = parseFloat(String(v).replace(",", ".")); return isNaN(n) || n < 0 ? 0 : Math.round(n * 100); }
+  function centsText(c) { return (c / 100).toFixed(2); }
 
   // History is one record per day: the counts plus the rates in force that day (in cents),
-  // so changing a rate later never rewrites past days. Rates are also kept between days.
+  // so changing a rate later never rewrites other days. New days start from the rates last used for today.
   var history = {};
   try { history = JSON.parse(load("parcel-history") || "{}") || {}; } catch (e) { history = {}; }
-  if (history[dayKey]) { $("home-count").value = history[dayKey].h; $("pickup-count").value = history[dayKey].p; }
-  var armedDay = null;
-  var r1 = load("parcel-rate-home"), r2 = load("parcel-rate-pickup");
-  if (r1) $("home-rate").value = r1;
-  if (r2) $("pickup-rate").value = r2;
+  var defaults = { hr: load("parcel-rate-home") || "1.50", pr: load("parcel-rate-pickup") || "0.80" };
 
-  function update() {
-    var h = toCount($("home-count").value), p = toCount($("pickup-count").value);
-    var hc = h * toCents($("home-rate").value), pc = p * toCents($("pickup-rate").value);
-    $("home-n").textContent = h; $("pickup-n").textContent = p;
-    $("total-parcels").textContent = h + p;
-    $("home-money").textContent = fmt.format(hc / 100);
-    $("pickup-money").textContent = fmt.format(pc / 100);
-    $("total-money").textContent = fmt.format((hc + pc) / 100);
-    if (h + p > 0) history[dayKey] = { h: h, p: p, hr: toCents($("home-rate").value), pr: toCents($("pickup-rate").value) };
-    else delete history[dayKey];
-    save("parcel-history", JSON.stringify(history));
-    save("parcel-rate-home", $("home-rate").value);
-    save("parcel-rate-pickup", $("pickup-rate").value);
-    renderHistory();
-  }
+  var selected = todayKey;
+  var view = new Date(dateOf(todayKey).getFullYear(), dateOf(todayKey).getMonth(), 1);
+  var armedDay = null, armedReset = false;
+  var reset = $("reset");
 
-  function renderHistory() {
-    var list = $("days"), keys = Object.keys(history).sort().reverse();
-    var monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-    var weekFrom = keyOf(monday), monthFrom = dayKey.slice(0, 8) + "01";
-    var week = 0, month = 0;
-    list.textContent = "";
-    keys.forEach(function (k) {
-      var e = history[k], c = e.h * e.hr + e.p * e.pr;
-      if (k >= weekFrom && k <= dayKey) week += c;
-      if (k >= monthFrom && k <= dayKey) month += c;
-      var parts = k.split("-");
-      var d = new Date(+parts[0], +parts[1] - 1, +parts[2]);
-      var li = document.createElement("li");
-      li.className = "day" + (k === dayKey ? " today" : "");
-      var when = document.createElement("span"); when.className = "when";
-      when.textContent = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
-      var amt = document.createElement("span"); amt.className = "amt"; amt.textContent = fmt.format(c / 100);
-      var what = document.createElement("span"); what.className = "what";
-      what.textContent = e.h + " home · " + e.p + " pick-up · " + (e.h + e.p) + " total";
-      li.appendChild(when); li.appendChild(amt); li.appendChild(what);
-      if (k !== dayKey) {
-        var rm = document.createElement("button"); rm.type = "button"; rm.className = "remove";
-        rm.setAttribute("data-day", k);
-        rm.textContent = k === armedDay ? "Tap again to remove" : "Remove";
-        li.appendChild(rm);
-      }
-      list.appendChild(li);
-    });
-    $("days-empty").hidden = keys.length > 0;
-    $("week-money").textContent = fmt.format(week / 100);
-    $("month-money").textContent = fmt.format(month / 100);
-  }
+  function disarmReset() { armedReset = false; reset.textContent = "Clear this day's counts"; reset.classList.remove("confirm"); }
 
-  function wire(name) {
-    var input = $(name + "-count");
-    $(name + "-plus").addEventListener("click", function () { input.value = toCount(input.value) + 1; update(); });
-    $(name + "-minus").addEventListener("click", function () { input.value = Math.max(0, toCount(input.value) - 1); update(); });
-    input.addEventListener("input", update);
-    input.addEventListener("blur", function () { input.value = toCount(input.value); update(); });
-    $(name + "-rate").addEventListener("input", update);
-  }
-  wire("home"); wire("pickup");
-
-  // Removing a past day takes two taps on the same button.
-  $("days").addEventListener("click", function (ev) {
-    var b = ev.target.closest("button.remove");
-    if (!b) return;
-    var k = b.getAttribute("data-day");
-    if (armedDay === k) { delete history[k]; armedDay = null; save("parcel-history", JSON.stringify(history)); }
-    else { armedDay = k; }
-    renderHistory();
-  });
-
-  // If the page stays open past midnight, reload so the new day starts at zero.
-  document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && keyOf(new Date()) !== dayKey) location.reload();
-  });
-
-  var reset = $("reset"), armed = false;
-  reset.addEventListener("click", function () {
-    if (!armed) { armed = true; reset.textContent = "Tap again to clear today's counts"; reset.classList.add("confirm"); return; }
-    $("home-count").value = 0; $("pickup-count").value = 0; update();
-    armed = false; reset.textContent = "Clear today's counts"; reset.classList.remove("confirm");
-  });
-
-  update();
-})();
-</script>
-</body>
-</html>
+  function selectDay(k) {
+    selected = k;
+    var d = dateOf(k);
+    view = new Date(d.getFullYear(), d.getMonth(), 1);
+    var e = history[k];
